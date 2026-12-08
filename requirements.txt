@@ -1,0 +1,17 @@
+blinker==1.9.0
+click==8.5.1
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+iniconfig==2.3.1
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.4
+pluggy==1.7.0
+psycopg2-binary==2.9.13
+Pygments==2.21.0
+pytest==9.2.0
+python-dotenv==1.2.4
+SQLAlchemy==2.0.59
+typing_extensions==4.16.0
+Werkzeug==3.0.6
