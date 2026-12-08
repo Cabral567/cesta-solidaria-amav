@@ -10,6 +10,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -96,6 +97,7 @@ class ItemEstoque(db.Model):
     __tablename__ = "itens_estoque"
     __table_args__ = (
         CheckConstraint("quantidade >= 0", name="ck_itens_estoque_quantidade_nao_negativa"),
+        Index("ix_itens_estoque_qtd_validade", "quantidade", "data_validade"),
     )
 
     DIAS_ALERTA_VALIDADE: int = 15

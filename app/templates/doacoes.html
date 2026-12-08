@@ -34,6 +34,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('main.doacoes') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
       <label for="nome" class="form-label">
         Nome do alimento / item <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>

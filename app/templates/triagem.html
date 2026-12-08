@@ -34,6 +34,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('main.triagem') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-4">
       <label for="cpf" class="form-label">
         CPF do beneficiário (11 dígitos) <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
@@ -74,6 +75,7 @@
 
   {% set dados = form_cadastro if form_cadastro is defined else {} %}
   <form method="post" action="{{ url_for('main.novo_beneficiario') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
       <label for="cad-nome" class="form-label">
         Nome completo <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>

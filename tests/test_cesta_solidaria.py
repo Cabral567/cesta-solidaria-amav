@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import re
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app import create_app, db
+from app.config import montar_engine_options, normalizar_database_url
 from app.models import Beneficiario, ItemEstoque, Retirada, seed_dados_iniciais
 from app.services import (
     CPFDuplicadoError,
     CPFInvalidoError,
     DuplicidadeMensalError,
+    ErroNegocio,
     cadastrar_beneficiario,
     consultar_elegibilidade,
     listar_alertas_validade,
@@ -21,6 +24,7 @@ from app.services import (
     registrar_retirada_cesta,
     sanitizar_cpf,
     validar_cpf,
+    validar_mes_referencia,
 )
 
 
@@ -313,3 +317,79 @@ def test_bloqueio_api_sem_autenticacao_e_fluxo_login_logout(client):
     assert "/login" in resp_logout.headers["Location"]
     assert client.get("/menu").status_code == 302
     assert client.get("/api/resumo").status_code == 401
+
+
+def test_validacao_estrita_mes_referencia():
+    """Impede meses malformados de burlarem a chave de unicidade mensal AAAA-MM."""
+    assert validar_mes_referencia("2026-12") == "2026-12"
+    for invalido in ("", "2026-00", "2026-13", "12/2026", "2026-1", "2026-12-01"):
+        with pytest.raises(ErroNegocio):
+            validar_mes_referencia(invalido)
+
+
+def test_cabecalhos_http_de_seguranca_e_pool_postgres(client):
+    """Confirma cabeçalhos HTTP defensivos e configuração de pool para PostgreSQL/Supabase."""
+    resposta = client.get("/login")
+    assert resposta.headers["X-Content-Type-Options"] == "nosniff"
+    assert resposta.headers["X-Frame-Options"] == "DENY"
+    assert resposta.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert resposta.headers["Cache-Control"] == "no-store"
+
+    pg_uri = normalizar_database_url("postgres://user:pass@db.supabase.co:5432/postgres", "/tmp")
+    assert pg_uri.startswith("postgresql+psycopg2://")
+    opcoes = montar_engine_options(pg_uri)
+    assert opcoes["pool_pre_ping"] is True
+    assert opcoes["pool_recycle"] == 300
+
+
+def test_protecao_csrf_em_requisicoes_post():
+    """Valida que requisições POST sem token CSRF válido são bloqueadas com 400."""
+    app_csrf = create_app(
+        {
+            "TESTING": True,
+            "CSRF_ENABLED": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+            "SECRET_KEY": "chave-csrf-teste",
+        }
+    )
+    with app_csrf.app_context():
+        seed_dados_iniciais()
+
+    test_client = app_csrf.test_client()
+
+    # Sem token CSRF -> bloqueado com 400
+    resp_sem_token = test_client.post(
+        "/login",
+        data={"email": "helena.martins@amav.org.br", "senha": "amav2026"},
+    )
+    assert resp_sem_token.status_code == 400
+
+    # Extrai o token real renderizado no formulário HTML
+    pagina_login = test_client.get("/login").get_data(as_text=True)
+    match = re.search(r'name="csrf_token"\s+value="([^"]+)"', pagina_login)
+    assert match is not None
+    token_valido = match.group(1)
+
+    # Com token forjado -> bloqueado com 400
+    resp_token_invalido = test_client.post(
+        "/login",
+        data={
+            "csrf_token": "token-adulterado",
+            "email": "helena.martins@amav.org.br",
+            "senha": "amav2026",
+        },
+    )
+    assert resp_token_invalido.status_code == 400
+
+    # Com token válido -> autentica normalmente
+    resp_ok = test_client.post(
+        "/login",
+        data={
+            "csrf_token": token_valido,
+            "email": "helena.martins@amav.org.br",
+            "senha": "amav2026",
+        },
+        follow_redirects=False,
+    )
+    assert resp_ok.status_code == 302
+    assert "/menu" in resp_ok.headers["Location"]

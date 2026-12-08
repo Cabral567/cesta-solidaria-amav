@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import os
-from datetime import timedelta
 from typing import Any
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, Response
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
+
+from app.config import carregar_configuracao, montar_engine_options
 
 
 class Base(DeclarativeBase):
@@ -17,20 +18,13 @@ class Base(DeclarativeBase):
 db = SQLAlchemy(model_class=Base)
 
 
-def _normalizar_database_url(url: str | None, instance_path: str) -> str:
-    """Normaliza DATABASE_URL (compatível com PostgreSQL/Supabase e SQLite local)."""
-    if not url:
-        return f"sqlite:///{os.path.join(instance_path, 'cesta_solidaria.db')}"
-    if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql+psycopg2://", 1)
-    if url.startswith("sqlite:///") and not url.startswith("sqlite:////") and url != "sqlite:///:memory:":
-        caminho_relativo = url.removeprefix("sqlite:///")
-        if not os.path.isabs(caminho_relativo):
-            raiz_projeto = os.path.dirname(instance_path)
-            caminho_abs = os.path.abspath(os.path.join(raiz_projeto, caminho_relativo))
-            os.makedirs(os.path.dirname(caminho_abs), exist_ok=True)
-            return f"sqlite:///{caminho_abs}"
-    return url
+def _aplicar_cabecalhos_seguranca(response: Response) -> Response:
+    """Aplica cabeçalhos HTTP defensivos contra clickjacking, MIME sniffing e cache indevido."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 def create_app(test_config: dict[str, Any] | None = None) -> Flask:
@@ -40,26 +34,19 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     os.makedirs(app.instance_path, exist_ok=True)
 
-    database_uri = _normalizar_database_url(
-        os.getenv("DATABASE_URL"),
-        app.instance_path,
-    )
-
-    app.config.from_mapping(
-        SECRET_KEY=os.getenv("SECRET_KEY", "dev-amav-cesta-solidaria-chave-local"),
-        SQLALCHEMY_DATABASE_URI=database_uri,
-        SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
-        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
-        AUTO_CREATE_TABLES=True,
-        AUTO_SEED=False,
-    )
+    app.config.from_mapping(carregar_configuracao(app.instance_path))
 
     if test_config is not None:
         app.config.update(test_config)
+        if "SQLALCHEMY_DATABASE_URI" in test_config and "SQLALCHEMY_ENGINE_OPTIONS" not in test_config:
+            app.config["SQLALCHEMY_ENGINE_OPTIONS"] = montar_engine_options(
+                test_config["SQLALCHEMY_DATABASE_URI"]
+            )
+
+    app.config.setdefault("CSRF_ENABLED", not app.testing)
 
     db.init_app(app)
+    app.after_request(_aplicar_cabecalhos_seguranca)
 
     from app.routes import bp as main_bp
 

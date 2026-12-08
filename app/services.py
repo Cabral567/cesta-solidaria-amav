@@ -69,10 +69,21 @@ def validar_cpf(cpf: str | None) -> str:
     return digitos
 
 
+PADRAO_MES_REFERENCIA = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
 def mes_referencia_atual(data_referencia: date | None = None) -> str:
     """Retorna o mês de referência no formato AAAA-MM."""
     hoje = data_referencia or date.today()
     return hoje.strftime("%Y-%m")
+
+
+def validar_mes_referencia(mes_referencia: str) -> str:
+    """Valida estritamente o formato AAAA-MM para impedir burlas na unicidade mensal."""
+    mes_limpo = (mes_referencia or "").strip()
+    if not PADRAO_MES_REFERENCIA.fullmatch(mes_limpo):
+        raise ErroNegocio("Mês de referência inválido: utilize o formato AAAA-MM.")
+    return mes_limpo
 
 
 def autenticar_operador(email: str, senha: str) -> Operador | None:
@@ -233,7 +244,7 @@ def consultar_elegibilidade(
     """Verifica se o CPF está cadastrado e apto a retirar cesta no mês vigente (AAAA-MM)."""
     cpf_limpo = validar_cpf(cpf)
     hoje = data_referencia or date.today()
-    mes = mes_referencia or mes_referencia_atual(hoje)
+    mes = validar_mes_referencia(mes_referencia) if mes_referencia is not None else mes_referencia_atual(hoje)
 
     beneficiario = db.session.scalar(select(Beneficiario).where(Beneficiario.cpf == cpf_limpo))
     if beneficiario is None:
@@ -307,7 +318,7 @@ def registrar_retirada_cesta(
 
     cpf_limpo = validar_cpf(cpf)
     hoje = data_referencia or date.today()
-    mes = mes_referencia or mes_referencia_atual(hoje)
+    mes = validar_mes_referencia(mes_referencia) if mes_referencia is not None else mes_referencia_atual(hoje)
 
     beneficiario = db.session.scalar(select(Beneficiario).where(Beneficiario.cpf == cpf_limpo))
     if beneficiario is None:
@@ -411,7 +422,7 @@ def obter_resumo_mensal(
 ) -> dict[str, Any]:
     """Consolida indicadores do mês vigente: entregas, beneficiários, estoque e alertas."""
     hoje = data_referencia or date.today()
-    mes = mes_referencia or mes_referencia_atual(hoje)
+    mes = validar_mes_referencia(mes_referencia) if mes_referencia is not None else mes_referencia_atual(hoje)
 
     total_retiradas_mes = (
         db.session.scalar(

@@ -147,6 +147,7 @@
   </ul>
 
   <form method="post" action="{{ url_for('main.confirmar_retirada') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="cpf" value="{{ elegibilidade.cpf_sanitizado }}">
 
     <div class="mb-4">
@@ -241,6 +242,7 @@
   </div>
 
   <form method="post" action="{{ url_for('main.novo_beneficiario') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
       <label for="res-cpf" class="form-label">
         CPF informado (11 dígitos) <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
