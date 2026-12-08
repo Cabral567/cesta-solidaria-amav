@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cesta Solidária – AMAV{% endblock %}</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  >
+  <style>
+    :root {
+      --amav-bg: #f4f6f9;
+      --amav-surface: #ffffff;
+      --amav-border: #94a3b8;
+      --amav-text: #111827;
+      --amav-text-muted: #374151;
+      --amav-primary: #0b5d3b;
+      --amav-primary-hover: #08472d;
+      --amav-secondary: #0f4c81;
+      --amav-secondary-hover: #0a365c;
+      --amav-danger: #b42318;
+      --amav-danger-bg: #fdecec;
+      --amav-danger-text: #7a120b;
+      --amav-warning: #9a5b00;
+      --amav-warning-bg: #fff6d6;
+      --amav-warning-text: #5c3400;
+      --amav-success: #0b5d3b;
+      --amav-success-bg: #e6f4ea;
+      --amav-success-text: #063b25;
+      --amav-info: #0f4c81;
+      --amav-info-bg: #e8f2fc;
+      --amav-info-text: #0a365c;
+      --amav-touch-min: 56px;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      background-color: var(--amav-bg);
+      color: var(--amav-text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a, button, input, select, textarea {
+      scroll-margin-top: 80px;
+    }
+
+    *:focus-visible {
+      outline: 3px solid var(--amav-secondary) !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 5px rgba(15, 76, 129, 0.2) !important;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 0.75rem;
+      z-index: 2000;
+      background: var(--amav-text);
+      color: #ffffff;
+      padding: 0.875rem 1.25rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      top: 0.75rem;
+    }
+
+    .amav-header {
+      background-color: var(--amav-primary);
+      color: #ffffff;
+      border-bottom: 4px solid #063b25;
+    }
+
+    .amav-shell {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 1rem;
+      flex: 1 0 auto;
+    }
+
+    .amav-card {
+      background-color: var(--amav-surface);
+      border: 2px solid var(--amav-border);
+      border-radius: 0.875rem;
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.06);
+    }
+
+    /* Áreas de toque >= 54px (mínimo aplicado: 56px) */
+    .btn,
+    .btn-touch,
+    .form-control,
+    .form-select,
+    .nav-touch {
+      min-height: var(--amav-touch-min);
+      font-size: 1.0625rem;
+      border-radius: 0.625rem;
+    }
+
+    .btn,
+    .btn-touch,
+    .nav-touch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.625rem;
+      font-weight: 700;
+      padding: 0.75rem 1.25rem;
+      min-width: 54px;
+    }
+
+    .form-control,
+    .form-select {
+      border: 2px solid #475569;
+      color: var(--amav-text);
+      background-color: #ffffff;
+      padding: 0.75rem 1rem;
+    }
+
+    .form-control::placeholder {
+      color: #4b5563;
+      opacity: 1;
+    }
+
+    /* Rótulos persistentes e de alto contraste */
+    .form-label {
+      display: block;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--amav-text);
+      margin-bottom: 0.375rem;
+    }
+
+    .form-text {
+      color: var(--amav-text-muted);
+      font-size: 0.9375rem;
+    }
+
+    .btn-amav-primary {
+      background-color: var(--amav-primary);
+      border: 2px solid var(--amav-primary);
+      color: #ffffff;
+    }
+
+    .btn-amav-primary:hover,
+    .btn-amav-primary:focus {
+      background-color: var(--amav-primary-hover);
+      border-color: var(--amav-primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-amav-secondary {
+      background-color: var(--amav-secondary);
+      border: 2px solid var(--amav-secondary);
+      color: #ffffff;
+    }
+
+    .btn-amav-secondary:hover,
+    .btn-amav-secondary:focus {
+      background-color: var(--amav-secondary-hover);
+      border-color: var(--amav-secondary-hover);
+      color: #ffffff;
+    }
+
+    .btn-amav-outline {
+      background-color: #ffffff;
+      border: 2px solid var(--amav-text);
+      color: var(--amav-text);
+    }
+
+    .btn-amav-outline:hover,
+    .btn-amav-outline:focus {
+      background-color: #e2e8f0;
+      border-color: var(--amav-text);
+      color: var(--amav-text);
+    }
+
+    .btn-amav-header {
+      background-color: #ffffff;
+      border: 2px solid #ffffff;
+      color: var(--amav-primary);
+      min-height: 54px;
+      padding: 0.5rem 1rem;
+    }
+
+    .btn-amav-header:hover,
+    .btn-amav-header:focus {
+      background-color: #e6f4ea;
+      color: #063b25;
+    }
+
+    /* Alertas redundantes (ícone + texto + cor + borda espessa) */
+    .alerta-amav {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      padding: 1rem 1.125rem;
+      border-radius: 0.75rem;
+      border-width: 2px;
+      border-style: solid;
+      border-left-width: 8px;
+      font-size: 1rem;
+    }
+
+    .alerta-amav svg {
+      flex-shrink: 0;
+      margin-top: 0.125rem;
+    }
+
+    .alerta-amav-success {
+      background-color: var(--amav-success-bg);
+      border-color: var(--amav-success);
+      color: var(--amav-success-text);
+    }
+
+    .alerta-amav-danger {
+      background-color: var(--amav-danger-bg);
+      border-color: var(--amav-danger);
+      color: var(--amav-danger-text);
+    }
+
+    .alerta-amav-warning {
+      background-color: var(--amav-warning-bg);
+      border-color: var(--amav-warning);
+      color: var(--amav-warning-text);
+    }
+
+    .alerta-amav-info {
+      background-color: var(--amav-info-bg);
+      border-color: var(--amav-info);
+      color: var(--amav-info-text);
+    }
+
+    /* Selos redundantes de status (ícone + texto + cor) */
+    .selo-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.375rem 0.75rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      border: 2px solid transparent;
+      white-space: nowrap;
+    }
+
+    .selo-ok {
+      background-color: var(--amav-success-bg);
+      color: var(--amav-success-text);
+      border-color: var(--amav-success);
+    }
+
+    .selo-alerta {
+      background-color: var(--amav-warning-bg);
+      color: var(--amav-warning-text);
+      border-color: var(--amav-warning);
+    }
+
+    .selo-vencido,
+    .selo-bloqueado {
+      background-color: var(--amav-danger-bg);
+      color: var(--amav-danger-text);
+      border-color: var(--amav-danger);
+    }
+
+    .kpi-card {
+      background-color: #ffffff;
+      border: 2px solid var(--amav-border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      height: 100%;
+    }
+
+    .kpi-valor {
+      font-size: 1.875rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--amav-text);
+    }
+
+    .kpi-rotulo {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--amav-text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .amav-footer {
+      border-top: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: var(--amav-text-muted);
+      font-size: 0.875rem;
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
+
+  <header class="amav-header">
+    <nav class="container-fluid py-2 px-3" style="max-width: 720px;" aria-label="Navegação principal">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <a
+          href="{{ url_for('main.menu') if operador_atual else url_for('main.login') }}"
+          class="text-white text-decoration-none d-flex align-items-center gap-2 py-1"
+          style="min-height: 54px;"
+        >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M5 10h14l-1.5 9h-11L5 10z"/>
+            <path d="M9 10V6a3 3 0 0 1 6 0v4"/>
+          </svg>
+          <div>
+            <span class="fw-bold fs-5 d-block lh-1">Cesta Solidária</span>
+            <small class="d-block opacity-100" style="color: #e6f4ea;">AMAV • Água Verde</small>
+          </div>
+        </a>
+
+        {% if operador_atual %}
+        <div class="d-flex align-items-center gap-2">
+          <a href="{{ url_for('main.menu') }}" class="btn btn-amav-header" aria-label="Ir para o menu inicial">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 9.5V20h14V9.5"/>
+            </svg>
+            <span>Menu</span>
+          </a>
+          <form method="post" action="{{ url_for('main.logout') }}" class="m-0">
+            <button type="submit" class="btn btn-amav-header" aria-label="Sair da conta de {{ operador_atual.nome }}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              <span>Sair</span>
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if operador_atual %}
+      <div class="d-flex flex-wrap justify-content-between align-items-center pt-1 mt-1 border-top border-light border-opacity-25 small">
+        <span>Operador(a): <strong>{{ operador_atual.nome }}</strong></span>
+        <span>Mês vigente: <strong>{{ mes_atual }}</strong></span>
+      </div>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main id="conteudo-principal" class="amav-shell" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section aria-label="Notificações do sistema" class="mb-3 d-grid gap-2">
+          {% for categoria, mensagem in messages %}
+            {% set tipo = categoria if categoria in ['success', 'danger', 'warning', 'info'] else 'info' %}
+            <div
+              class="alerta-amav alerta-amav-{{ tipo }}"
+              role="alert"
+              aria-live="{{ 'assertive' if tipo in ['danger', 'warning'] else 'polite' }}"
+            >
+              {% if tipo == 'success' %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="9 12 11.5 14.5 16 9.5"/>
+                </svg>
+                <div><strong class="d-block">SUCESSO</strong><span>{{ mensagem }}</span></div>
+              {% elif tipo == 'danger' %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <div><strong class="d-block">ATENÇÃO — ERRO</strong><span>{{ mensagem }}</span></div>
+              {% elif tipo == 'warning' %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <div><strong class="d-block">AVISO</strong><span>{{ mensagem }}</span></div>
+              {% else %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="16" x2="12" y2="12"/>
+                  <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <div><strong class="d-block">INFORMAÇÃO</strong><span>{{ mensagem }}</span></div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="amav-footer py-3 mt-4">
+    <div class="container-fluid text-center" style="max-width: 720px;">
+      <span>Cesta Solidária — AMAV • Associação de Moradores e Amigos do Bairro Água Verde</span>
+    </div>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

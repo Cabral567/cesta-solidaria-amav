@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Doações e Estoque FEFO • Cesta Solidária – AMAV{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('main.menu') }}" class="btn btn-amav-outline">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12"/>
+      <polyline points="12 19 5 12 12 5"/>
+    </svg>
+    <span>Voltar ao Menu</span>
+  </a>
+</div>
+
+<section class="amav-card p-4 mb-4" aria-labelledby="titulo-doacao">
+  <h1 id="titulo-doacao" class="h3 fw-bold mb-2">Registrar Entrada de Doação</h1>
+  <p class="mb-4" style="color: var(--amav-text-muted);">
+    Cadastre os alimentos recebidos com a data de validade do lote. O sistema organiza automaticamente a saída por <strong>FEFO</strong> (vence primeiro, sai primeiro).
+  </p>
+
+  {% if erro_doacao %}
+  <div class="alerta-amav alerta-amav-danger mb-4" role="alert" aria-live="assertive">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+      <line x1="15" y1="9" x2="9" y2="15"/>
+      <line x1="9" y1="9" x2="15" y2="15"/>
+    </svg>
+    <div>
+      <strong class="d-block">ERRO NO CADASTRO DA DOAÇÃO</strong>
+      <span>{{ erro_doacao }}</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('main.doacoes') }}" novalidate>
+    <div class="mb-3">
+      <label for="nome" class="form-label">
+        Nome do alimento / item <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
+      </label>
+      <input
+        type="text"
+        id="nome"
+        name="nome"
+        class="form-control"
+        value="{{ form_dados.nome }}"
+        placeholder="Ex.: Feijão Carioca 1kg"
+        required
+      >
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-6">
+        <label for="categoria" class="form-label">Categoria</label>
+        <select id="categoria" name="categoria" class="form-select">
+          {% for opcao in ['Alimento', 'Grãos', 'Laticínios', 'Massas', 'Enlatados', 'Higiene', 'Outros'] %}
+          <option value="{{ opcao }}" {% if form_dados.categoria == opcao %}selected{% endif %}>{{ opcao }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-6">
+        <label for="lote" class="form-label">Código do lote (opcional)</label>
+        <input
+          type="text"
+          id="lote"
+          name="lote"
+          class="form-control"
+          value="{{ form_dados.lote }}"
+          placeholder="Ex.: AMAV-FEIJ-02"
+        >
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6">
+        <label for="quantidade" class="form-label">
+          Quantidade <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
+        </label>
+        <input
+          type="number"
+          id="quantidade"
+          name="quantidade"
+          class="form-control"
+          value="{{ form_dados.quantidade }}"
+          min="1"
+          inputmode="numeric"
+          placeholder="Ex.: 20"
+          required
+        >
+      </div>
+      <div class="col-6">
+        <label for="unidade" class="form-label">Unidade</label>
+        <select id="unidade" name="unidade" class="form-select">
+          {% for un in ['un', 'pct', 'kg', 'L', 'cx', 'fd'] %}
+          <option value="{{ un }}" {% if form_dados.unidade == un %}selected{% endif %}>{{ un }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label for="data_validade" class="form-label">
+        Data de validade <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
+      </label>
+      <input
+        type="date"
+        id="data_validade"
+        name="data_validade"
+        class="form-control"
+        value="{{ form_dados.data_validade }}"
+        required
+        aria-describedby="ajuda-validade"
+      >
+      <div id="ajuda-validade" class="form-text">
+        Lotes com vencimento em até 15 dias recebem alerta automático de prioridade.
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-amav-primary w-100">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span>Registrar Entrada no Estoque</span>
+    </button>
+  </form>
+</section>
+
+<section class="amav-card p-4" aria-labelledby="titulo-estoque">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 id="titulo-estoque" class="h5 fw-bold m-0">Estoque Ativo (Ordem FEFO)</h2>
+    <span class="selo-status {{ 'selo-alerta' if alertas else 'selo-ok' }}">
+      {% if alertas %}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <span>{{ alertas | length }} alerta(s) &le; 15 dias</span>
+      {% else %}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      <span>Sem alertas de validade</span>
+      {% endif %}
+    </span>
+  </div>
+
+  {% if itens_estoque %}
+  <ul class="list-unstyled d-grid gap-3 m-0">
+    {% for item in itens_estoque %}
+    <li class="p-3 rounded-3 border border-2"
+        style="border-color: {% if item.esta_vencido %}var(--amav-danger){% elif item.em_alerta_validade %}var(--amav-warning){% else %}#cbd5e1{% endif %} !important; background-color: {% if item.esta_vencido %}var(--amav-danger-bg){% elif item.em_alerta_validade %}var(--amav-warning-bg){% else %}#ffffff{% endif %};">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <strong class="fs-5 d-block">{{ item.nome }}</strong>
+          <div class="small fw-semibold" style="color: var(--amav-text);">
+            {{ item.categoria }} • Saldo: {{ item.quantidade }} {{ item.unidade }}
+            {% if item.lote %} • Lote: {{ item.lote }}{% endif %}
+          </div>
+          <div class="small mt-1" style="color: var(--amav-text-muted);">
+            Validade: <strong>{{ item.data_validade.strftime('%d/%m/%Y') }}</strong>
+          </div>
+        </div>
+
+        {% if item.esta_vencido %}
+        <span class="selo-status selo-vencido">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          <span>VENCIDO</span>
+        </span>
+        {% elif item.em_alerta_validade %}
+        <span class="selo-status selo-alerta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span>ALERTA: {{ item.dias_para_vencer }} dia(s)</span>
+        </span>
+        {% else %}
+        <span class="selo-status selo-ok">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span>REGULAR: {{ item.dias_para_vencer }} dia(s)</span>
+        </span>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mb-0" style="color: var(--amav-text-muted);">Nenhum lote com saldo positivo no estoque.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Resultado da Triagem • Cesta Solidária – AMAV{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{{ url_for('main.triagem') }}" class="btn btn-amav-outline">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12"/>
+      <polyline points="12 19 5 12 12 5"/>
+    </svg>
+    <span>Nova Consulta</span>
+  </a>
+</div>
+
+{% if erro_operacao %}
+<div class="alerta-amav alerta-amav-danger mb-4" role="alert" aria-live="assertive">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+    <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+    <line x1="15" y1="9" x2="9" y2="15"/>
+    <line x1="9" y1="9" x2="15" y2="15"/>
+  </svg>
+  <div>
+    <strong class="d-block">OPERAÇÃO BLOQUEADA</strong>
+    <span>{{ erro_operacao }}</span>
+  </div>
+</div>
+{% endif %}
+
+{% if retirada_confirmada %}
+<section class="amav-card p-4 mb-4" style="border-color: var(--amav-success);" aria-labelledby="titulo-confirmacao">
+  <div class="alerta-amav alerta-amav-success mb-4" role="status" aria-live="polite">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="9 12 11.5 14.5 16 9.5"/>
+    </svg>
+    <div>
+      <h1 id="titulo-confirmacao" class="h4 fw-bold mb-1">ENTREGA CONFIRMADA</h1>
+      <p class="mb-0">Baixa transacional realizada com prioridade FEFO e bloqueio mensal ativado para {{ retirada_confirmada.mes_referencia }}.</p>
+    </div>
+  </div>
+
+  <dl class="row mb-4">
+    <dt class="col-5 fw-bold">Beneficiário</dt>
+    <dd class="col-7">{{ retirada_confirmada.beneficiario.nome }}</dd>
+
+    <dt class="col-5 fw-bold">CPF (mascarado)</dt>
+    <dd class="col-7">{{ retirada_confirmada.beneficiario.cpf_mascarado }}</dd>
+
+    <dt class="col-5 fw-bold">Mês de referência</dt>
+    <dd class="col-7">{{ retirada_confirmada.mes_referencia }}</dd>
+
+    <dt class="col-5 fw-bold">Data e hora</dt>
+    <dd class="col-7">{{ retirada_confirmada.data_retirada.strftime('%d/%m/%Y %H:%M') }}</dd>
+
+    {% if retirada_confirmada.observacao %}
+    <dt class="col-5 fw-bold">Observação</dt>
+    <dd class="col-7">{{ retirada_confirmada.observacao }}</dd>
+    {% endif %}
+  </dl>
+
+  <h2 class="h6 fw-bold mb-2">Itens baixados do estoque (ordem FEFO)</h2>
+  <ul class="list-unstyled d-grid gap-2 mb-4">
+    {% for item in itens_baixados %}
+    <li class="p-3 rounded-3 border border-2 d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: #cbd5e1 !important;">
+      <div>
+        <strong>{{ item.nome }}</strong>
+        <div class="small" style="color: var(--amav-text-muted);">
+          Validade: {{ item.data_validade.strftime('%d/%m/%Y') }}
+          {% if item.lote %} • Lote: {{ item.lote }}{% endif %}
+        </div>
+      </div>
+      <span class="selo-status selo-ok">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span>-{{ item.quantidade_baixada }} {{ item.unidade }} (restam {{ item.saldo_restante }})</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="d-grid gap-2">
+    <a href="{{ url_for('main.triagem') }}" class="btn btn-amav-primary w-100">Atender Próxima Família</a>
+    <a href="{{ url_for('main.menu') }}" class="btn btn-amav-outline w-100">Voltar ao Menu Principal</a>
+  </div>
+</section>
+
+{% elif elegibilidade.encontrado and elegibilidade.elegivel %}
+<section class="amav-card p-4 mb-4" style="border-color: var(--amav-success);" aria-labelledby="titulo-apto">
+  <div class="alerta-amav alerta-amav-success mb-4" role="status">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="9 12 11.5 14.5 16 9.5"/>
+    </svg>
+    <div>
+      <h1 id="titulo-apto" class="h4 fw-bold mb-1">APTO PARA RETIRADA</h1>
+      <p class="mb-0">{{ elegibilidade.motivo }}</p>
+    </div>
+  </div>
+
+  <dl class="row mb-4">
+    <dt class="col-5 fw-bold">Beneficiário</dt>
+    <dd class="col-7">{{ elegibilidade.beneficiario.nome }}</dd>
+
+    <dt class="col-5 fw-bold">CPF (mascarado)</dt>
+    <dd class="col-7">{{ elegibilidade.beneficiario.cpf_mascarado }}</dd>
+
+    <dt class="col-5 fw-bold">Mês vigente</dt>
+    <dd class="col-7">{{ elegibilidade.mes_referencia }}</dd>
+
+    <dt class="col-5 fw-bold">Família</dt>
+    <dd class="col-7">{{ elegibilidade.beneficiario.membros_familia }} pessoa(s)</dd>
+  </dl>
+
+  <h2 class="h6 fw-bold mb-2">Próximos lotes em prioridade FEFO (menor validade primeiro)</h2>
+  {% if elegibilidade.itens_disponiveis_fefo %}
+  <ul class="list-unstyled d-grid gap-2 mb-4">
+    {% for item in elegibilidade.itens_disponiveis_fefo[:3] %}
+    <li class="p-3 rounded-3 border border-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+        style="border-color: {{ 'var(--amav-warning)' if item.em_alerta_validade else '#cbd5e1' }} !important;">
+      <div>
+        <strong>{{ item.nome }}</strong>
+        <div class="small" style="color: var(--amav-text-muted);">
+          Saldo: {{ item.quantidade }} {{ item.unidade }} • Validade: {{ item.data_validade.strftime('%d/%m/%Y') }}
+        </div>
+      </div>
+      {% if item.em_alerta_validade %}
+      <span class="selo-status selo-alerta">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>PRIORIDADE: {{ item.dias_para_vencer }} dia(s)</span>
+      </span>
+      {% else %}
+      <span class="selo-status selo-ok">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span>OK: {{ item.dias_para_vencer }} dia(s)</span>
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <form method="post" action="{{ url_for('main.confirmar_retirada') }}">
+    <input type="hidden" name="cpf" value="{{ elegibilidade.cpf_sanitizado }}">
+
+    <div class="mb-4">
+      <label for="observacao" class="form-label">Observação da entrega (opcional)</label>
+      <input
+        type="text"
+        id="observacao"
+        name="observacao"
+        class="form-control"
+        placeholder="Ex.: Retirado pela titular na sede da AMAV"
+        maxlength="255"
+      >
+    </div>
+
+    <button type="submit" class="btn btn-amav-primary w-100 py-3" style="min-height: 64px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="9 12 11.5 14.5 16 9.5"/>
+      </svg>
+      <span>Confirmar Entrega da Cesta</span>
+    </button>
+  </form>
+  {% else %}
+  <div class="alerta-amav alerta-amav-warning mb-3" role="alert">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <div>
+      <strong class="d-block">ESTOQUE ZERADO</strong>
+      <span>Não há lotes válidos disponíveis em estoque. Registre uma nova doação antes de confirmar a entrega.</span>
+    </div>
+  </div>
+  <a href="{{ url_for('main.doacoes') }}" class="btn btn-amav-secondary w-100">Registrar Nova Doação</a>
+  {% endif %}
+</section>
+
+{% elif elegibilidade.encontrado and not elegibilidade.elegivel %}
+<section class="amav-card p-4 mb-4" style="border-color: var(--amav-danger);" aria-labelledby="titulo-bloqueado">
+  <div class="alerta-amav alerta-amav-danger mb-4" role="alert" aria-live="assertive">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+      <line x1="15" y1="9" x2="9" y2="15"/>
+      <line x1="9" y1="9" x2="15" y2="15"/>
+    </svg>
+    <div>
+      <h1 id="titulo-bloqueado" class="h4 fw-bold mb-1">RETIRADA BLOQUEADA NO MÊS</h1>
+      <p class="mb-0">{{ elegibilidade.motivo }}</p>
+    </div>
+  </div>
+
+  <dl class="row mb-4">
+    <dt class="col-5 fw-bold">Beneficiário</dt>
+    <dd class="col-7">{{ elegibilidade.beneficiario.nome }}</dd>
+
+    <dt class="col-5 fw-bold">CPF (mascarado)</dt>
+    <dd class="col-7">{{ elegibilidade.beneficiario.cpf_mascarado }}</dd>
+
+    <dt class="col-5 fw-bold">Mês bloqueado</dt>
+    <dd class="col-7">{{ elegibilidade.mes_referencia }}</dd>
+
+    {% if elegibilidade.retirada_mes %}
+    <dt class="col-5 fw-bold">Retirada anterior</dt>
+    <dd class="col-7">{{ elegibilidade.retirada_mes.data_retirada.strftime('%d/%m/%Y %H:%M') }}</dd>
+
+    {% if elegibilidade.retirada_mes.itens_resumo %}
+    <dt class="col-5 fw-bold">Itens entregues</dt>
+    <dd class="col-7">{{ elegibilidade.retirada_mes.itens_resumo }}</dd>
+    {% endif %}
+    {% endif %}
+  </dl>
+
+  <div class="d-grid gap-2">
+    <a href="{{ url_for('main.triagem') }}" class="btn btn-amav-secondary w-100">Consultar Outro CPF</a>
+    <a href="{{ url_for('main.menu') }}" class="btn btn-amav-outline w-100">Voltar ao Menu Principal</a>
+  </div>
+</section>
+
+{% else %}
+<section class="amav-card p-4 mb-4" style="border-color: var(--amav-warning);" aria-labelledby="titulo-nao-encontrado">
+  <div class="alerta-amav alerta-amav-warning mb-4" role="status">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <div>
+      <h1 id="titulo-nao-encontrado" class="h4 fw-bold mb-1">CPF NÃO CADASTRADO</h1>
+      <p class="mb-0">O CPF informado ainda não consta na base da AMAV. Cadastre a família abaixo para liberar a triagem.</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('main.novo_beneficiario') }}" novalidate>
+    <div class="mb-3">
+      <label for="res-cpf" class="form-label">
+        CPF informado (11 dígitos) <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
+      </label>
+      <input
+        type="text"
+        id="res-cpf"
+        name="cpf"
+        class="form-control"
+        value="{{ elegibilidade.cpf_sanitizado }}"
+        inputmode="numeric"
+        maxlength="14"
+        required
+      >
+    </div>
+
+    <div class="mb-3">
+      <label for="res-nome" class="form-label">
+        Nome completo do beneficiário <span aria-hidden="true">*</span><span class="visually-hidden">(obrigatório)</span>
+      </label>
+      <input
+        type="text"
+        id="res-nome"
+        name="nome"
+        class="form-control"
+        placeholder="Digite o nome completo"
+        required
+      >
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-7">
+        <label for="res-telefone" class="form-label">Telefone / WhatsApp</label>
+        <input
+          type="tel"
+          id="res-telefone"
+          name="telefone"
+          class="form-control"
+          placeholder="(41) 99999-0000"
+          inputmode="tel"
+        >
+      </div>
+      <div class="col-12 col-sm-5">
+        <label for="res-membros" class="form-label">Pessoas na família</label>
+        <input
+          type="number"
+          id="res-membros"
+          name="membros_familia"
+          class="form-control"
+          min="1"
+          max="25"
+          value="1"
+          inputmode="numeric"
+        >
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label for="res-endereco" class="form-label">Endereço no bairro</label>
+      <input
+        type="text"
+        id="res-endereco"
+        name="endereco"
+        class="form-control"
+        placeholder="Rua, número e complemento"
+      >
+    </div>
+
+    <button type="submit" class="btn btn-amav-primary w-100">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="8.5" cy="7" r="4"/>
+        <line x1="20" y1="8" x2="20" y2="14"/>
+        <line x1="23" y1="11" x2="17" y2="11"/>
+      </svg>
+      <span>Cadastrar Beneficiário e Verificar Elegibilidade</span>
+    </button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

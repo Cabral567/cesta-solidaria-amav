@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Menu Principal • Cesta Solidária – AMAV{% endblock %}
+
+{% block content %}
+<section class="mb-4" aria-labelledby="titulo-acoes">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 id="titulo-acoes" class="h3 fw-bold m-0">Painel Operacional</h1>
+    <span class="selo-status selo-ok">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span>Mês {{ resumo.mes_referencia }}</span>
+    </span>
+  </div>
+
+  <div class="d-grid gap-3">
+    <a href="{{ url_for('main.triagem') }}" class="btn btn-amav-primary w-100 py-3" style="min-height: 64px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <span>Triagem por CPF e Entrega de Cesta</span>
+    </a>
+
+    <a href="{{ url_for('main.doacoes') }}" class="btn btn-amav-secondary w-100 py-3" style="min-height: 64px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+        <line x1="12" y1="22.08" x2="12" y2="12"/>
+      </svg>
+      <span>Registrar Doação e Ver Estoque (FEFO)</span>
+    </a>
+  </div>
+</section>
+
+<section class="mb-4" aria-labelledby="titulo-resumo">
+  <h2 id="titulo-resumo" class="h5 fw-bold mb-3">Resumo do Mês ({{ resumo.mes_referencia }})</h2>
+  <div class="row g-3">
+    <div class="col-6">
+      <div class="kpi-card">
+        <div class="kpi-valor">{{ resumo.total_retiradas_mes }}</div>
+        <div class="kpi-rotulo">Cestas entregues no mês</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card">
+        <div class="kpi-valor">{{ resumo.total_beneficiarios }}</div>
+        <div class="kpi-rotulo">Famílias cadastradas</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card">
+        <div class="kpi-valor">{{ resumo.total_unidades_estoque }}</div>
+        <div class="kpi-rotulo">Unidades válidas em estoque</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card" style="{% if resumo.total_alertas_validade > 0 %}border-color: var(--amav-warning); background-color: var(--amav-warning-bg);{% endif %}">
+        <div class="kpi-valor" style="{% if resumo.total_alertas_validade > 0 %}color: var(--amav-warning-text);{% endif %}">
+          {{ resumo.total_alertas_validade }}
+        </div>
+        <div class="kpi-rotulo" style="{% if resumo.total_alertas_validade > 0 %}color: var(--amav-warning-text);{% endif %}">
+          Alertas de validade (&le; 15 dias)
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="amav-card p-3 p-sm-4 mb-4" aria-labelledby="titulo-alertas">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 id="titulo-alertas" class="h5 fw-bold m-0">Alertas de Validade (&le; 15 dias)</h2>
+    <a href="{{ url_for('main.doacoes') }}" class="btn btn-amav-outline">Gerenciar Estoque</a>
+  </div>
+
+  {% if resumo.alertas_validade %}
+  <div class="alerta-amav alerta-amav-warning mb-3" role="status">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <div>
+      <strong class="d-block">PRIORIDADE DE SAÍDA (FEFO)</strong>
+      <span>{{ resumo.alertas_validade | length }} lote(s) requerem prioridade imediata por vencerem em até 15 dias.</span>
+    </div>
+  </div>
+
+  <ul class="list-unstyled d-grid gap-2 m-0">
+    {% for item in resumo.alertas_validade %}
+    <li class="p-3 rounded-3 border border-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+        style="border-color: {{ 'var(--amav-danger)' if item.esta_vencido else 'var(--amav-warning)' }} !important; background-color: {{ 'var(--amav-danger-bg)' if item.esta_vencido else 'var(--amav-warning-bg)' }};">
+      <div>
+        <strong class="d-block fs-6">{{ item.nome }}</strong>
+        <span class="d-block small fw-semibold" style="color: var(--amav-text);">
+          Saldo: {{ item.quantidade }} {{ item.unidade }} • Validade: {{ item.data_validade.strftime('%d/%m/%Y') }}
+          {% if item.lote %} • Lote: {{ item.lote }}{% endif %}
+        </span>
+      </div>
+      {% if item.esta_vencido %}
+      <span class="selo-status selo-vencido">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>
+          <line x1="15" y1="9" x2="9" y2="15"/>
+          <line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+        <span>VENCIDO</span>
+      </span>
+      {% else %}
+      <span class="selo-status selo-alerta">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>ALERTA: {{ item.dias_para_vencer }} dia(s)</span>
+      </span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="alerta-amav alerta-amav-success" role="status">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="9 12 11.5 14.5 16 9.5"/>
+    </svg>
+    <div>
+      <strong class="d-block">ESTOQUE EM DIA</strong>
+      <span>Nenhum lote com vencimento em até 15 dias no momento.</span>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="amav-card p-3 p-sm-4" aria-labelledby="titulo-retiradas">
+  <h2 id="titulo-retiradas" class="h5 fw-bold mb-3">Últimas Entregas em {{ resumo.mes_referencia }}</h2>
+  {% if resumo.ultimas_retiradas %}
+  <ul class="list-unstyled d-grid gap-2 m-0">
+    {% for retirada in resumo.ultimas_retiradas %}
+    <li class="p-3 rounded-3 border border-2" style="border-color: #cbd5e1 !important;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <strong>{{ retirada.beneficiario.nome }}</strong>
+        <span class="selo-status selo-ok">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span>ENTREGUE</span>
+        </span>
+      </div>
+      <div class="small" style="color: var(--amav-text-muted);">
+        CPF: <strong>{{ retirada.beneficiario.cpf_mascarado }}</strong> •
+        Data: {{ retirada.data_retirada.strftime('%d/%m/%Y %H:%M') }}
+      </div>
+      {% if retirada.itens_resumo %}
+      <div class="small mt-1">{{ retirada.itens_resumo }}</div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mb-0" style="color: var(--amav-text-muted);">
+    Nenhuma cesta básica entregue neste mês até o momento.
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -61,6 +61,10 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
 
     db.init_app(app)
 
+    from app.routes import bp as main_bp
+
+    app.register_blueprint(main_bp)
+
     with app.app_context():
         from app import models  # noqa: F401
 
