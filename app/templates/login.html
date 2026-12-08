@@ -26,6 +26,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('main.login', next=next_url) if next_url else url_for('main.login') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if next_url %}
     <input type="hidden" name="next" value="{{ next_url }}">
     {% endif %}

@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from functools import wraps
+import hmac
+import secrets
 from typing import Any, Callable
 from urllib.parse import urlparse
 
 from flask import (
     Blueprint,
     Response,
+    abort,
+    current_app,
     flash,
     g,
     jsonify,
@@ -57,6 +61,15 @@ def _espera_json() -> bool:
     )
 
 
+def gerar_csrf_token() -> str:
+    """Gera e persiste na sessão um token CSRF aleatório (Synchronizer Token Pattern)."""
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
 @bp.before_app_request
 def carregar_operador_logado() -> None:
     """Carrega o operador autenticado da sessão em g.operador."""
@@ -74,12 +87,31 @@ def carregar_operador_logado() -> None:
     g.operador = operador
 
 
+@bp.before_app_request
+def validar_csrf() -> None:
+    """Valida o token CSRF em requisições mutáveis quando CSRF_ENABLED está ativo."""
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return
+    if not current_app.config.get("CSRF_ENABLED", False):
+        return
+
+    token_sessao = session.get("_csrf_token")
+    token_enviado = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+    if (
+        not token_sessao
+        or not token_enviado
+        or not hmac.compare_digest(str(token_sessao), str(token_enviado))
+    ):
+        abort(400, description="Token CSRF ausente ou inválido.")
+
+
 @bp.app_context_processor
 def injetar_contexto_global() -> dict[str, Any]:
     """Disponibiliza dados comuns da AMAV em todos os templates."""
     return {
         "operador_atual": getattr(g, "operador", None),
         "mes_atual": mes_referencia_atual(),
+        "csrf_token": gerar_csrf_token,
     }
 
 
